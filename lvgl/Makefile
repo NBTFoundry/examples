@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: MPL-2.0
-# Hello LVGL for NBT Manager: an application whose screen is made of LVGL
-# widgets (third_party/lvgl, a submodule of the repository). Targets:
+# Hello LVGL for NBT Manager: an application whose screens are drawn by the
+# SDK's UI kit (nbt/ui/, LVGL 9) in NBT Manager's look. Targets:
 #   host              build/nbt-hello-lvgl-host (Linux, X11)
 #   test              the Python tests (the host build started as NBT Manager
 #                     starts it, the package, the notices)
 #   test-asan         the launches under AddressSanitizer and UBSan
 #   check-static-init nothing of ours runs before main
 #   notice            legal/NOTICE.txt (notice-check: it is current)
+#   text              src/text.* and src/fonts from text/ (the SDK's ui_text.py,
+#                     make_ui_fonts.py; NOTO_CJK); `make test` checks both
 #   anim              docs/hello-lvgl.webp, the README's animation
 # For the head unit, with the NBT toolchain, in three forms (FORM):
 #   module            build/nbt-hello-lvgl.so, loaded into NBT Manager's nbt-runner
@@ -20,7 +22,7 @@ SHELL := /bin/bash
 
 # The application's id, as in release/package.args.
 APP := hello-lvgl
-# The repository's root: the SDK commit, the notices tool and LVGL are there.
+# The repository's root: the SDK commit and the notices tool are there.
 TOP ?= ..
 
 BUILD_DIR ?= build
@@ -46,33 +48,21 @@ ifeq ($(value nbt_stamp),)
 $(error $(NBT_SDK_ROOT) has no nbt-stamp.mk: update that SDK checkout)
 endif
 
-# --- LVGL (MIT), unmodified: its own source list, without its demos and
-# examples. Its C++ sources (ThorVG) and assembly are for features left off
-# in src/lv_conf.h. One library per kind of build. ---
-LVGL_PATH := $(abspath $(TOP)/third_party/lvgl)
-ifeq ($(wildcard $(LVGL_PATH)/lvgl.mk),)
-$(error no LVGL in $(LVGL_PATH): git submodule update --init)
-endif
-lvgl_saved_cflags := $(CFLAGS)
-lvgl_saved_cxxflags := $(CXXFLAGS)
-include $(LVGL_PATH)/lvgl.mk
-LVGL_SRC := $(sort $(filter $(LVGL_PATH)/src/%,$(CSRCS)))
-CFLAGS := $(lvgl_saved_cflags)
-CXXFLAGS := $(lvgl_saved_cxxflags)
-lvgl_objs = $(patsubst $(LVGL_PATH)/%.c,$(OBJ_DIR)/$(1)/lvgl/%.o,$(LVGL_SRC))
-LVGL_DEFS := -DLV_CONF_INCLUDE_SIMPLE -Isrc -I$(LVGL_PATH)
-
-# --- Our sources ---
-APP_SRC := src/display_gl.cpp src/ui.cpp src/main.cpp
-APP_INC := $(NBT_SDK_INC) -Isrc -isystem $(LVGL_PATH) -DLV_CONF_INCLUDE_SIMPLE
+# --- Our sources: the screens, the texts (text/, generated) and the fonts
+# of their Chinese and Japanese characters (generated, C). The kit, its
+# fonts and LVGL come from the SDK (NBT_SDK_UI_*). ---
+APP_SRC := src/app.cpp src/main.cpp src/text.cpp
+FONT_SRC := $(sort $(wildcard src/fonts/*.c))
+APP_INC := $(NBT_SDK_INC) $(NBT_SDK_UI_INC) -Isrc
 APP_CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti $(CXXFLAGS)
 ASAN_FLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 objs = $(patsubst %.cpp,$(OBJ_DIR)/$(1)/%.o,$(2))
+font_objs = $(patsubst %.c,$(OBJ_DIR)/$(1)/%.o,$(FONT_SRC))
 
-# LVGL's own warnings are its business: -w.
 HOST_COMPILE = $(CXX) $(APP_INC) $(APP_CXXFLAGS)
 ASAN_COMPILE = $(HOST_COMPILE) $(ASAN_FLAGS)
-HOST_C_COMPILE = $(CC) -std=gnu99 -O2 -w $(LVGL_DEFS) $(CFLAGS)
+# The fonts are data: one build serves the desktop and the sanitizer.
+HOST_C_COMPILE = $(CC) -std=gnu99 -O2 -w $(NBT_SDK_INC) $(NBT_SDK_UI_INC) $(CFLAGS)
 
 HOST_APP := $(BUILD_DIR)/nbt-$(APP)-host
 ASAN_APP := $(BUILD_DIR)/nbt-$(APP)-asan
@@ -80,7 +70,7 @@ ASAN_APP := $(BUILD_DIR)/nbt-$(APP)-asan
 APP_ENV := NBT_$(shell echo $(APP) | tr a-z- A-Z_)_APP
 
 .PHONY: all host test test-asan check-static-init format module guest native native-check vm-test package \
-	notice notice-check anim clean
+	text notice notice-check anim clean
 
 all: host test
 
@@ -89,30 +79,39 @@ $(OBJ_DIR)/host/%.o: %.cpp $(call stamp,host)
 	@mkdir -p $(dir $@)
 	$(HOST_COMPILE) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/host/lvgl/%.o: $(LVGL_PATH)/%.c $(call stamp,host-c)
+$(OBJ_DIR)/host/%.o: %.c $(call stamp,host-c)
 	@mkdir -p $(dir $@)
 	@$(HOST_C_COMPILE) -MMD -MP -c $< -o $@
 
-$(BUILD_DIR)/liblvgl-host.a: $(call lvgl_objs,host)
-	@rm -f $@
-	@ar rcs $@ $^
-	@echo "liblvgl-host.a: $(words $^) objects"
-
-$(HOST_APP): $(call objs,host,$(APP_SRC)) $(BUILD_DIR)/liblvgl-host.a $(NBT_SDK_FRONT_HOST_LIBS)
+$(HOST_APP): $(call objs,host,$(APP_SRC)) $(call font_objs,host) $(NBT_SDK_UI_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP)
 
-# --- Sanitizer build: ours under ASan and UBSan, with the host's LVGL ---
+# --- Sanitizer build: ours and the kit under ASan and UBSan ---
 $(OBJ_DIR)/asan/%.o: %.cpp $(call stamp,asan)
 	@mkdir -p $(dir $@)
 	$(ASAN_COMPILE) -MMD -MP -c $< -o $@
 
-$(ASAN_APP): $(call objs,asan,$(APP_SRC)) $(BUILD_DIR)/liblvgl-host.a $(NBT_SDK_FRONT_ASAN_LIBS)
+$(ASAN_APP): $(call objs,asan,$(APP_SRC)) $(call font_objs,host) $(NBT_SDK_UI_ASAN_LIBS)
 	$(CXX) $(ASAN_FLAGS) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
+# --- Texts: text/*.txt into C++, their Chinese and Japanese characters into
+# fonts on the kit's Latin ones (Noto Sans CJK: a distribution's
+# fonts-noto-cjk). Generated files are committed; the tests check them. ---
+NOTO_CJK ?= /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+UI_TEXT = $(PYTHON) $(NBT_SDK_ROOT)/tools/ui_text.py --catalog text --header src/text.hpp \
+	--source src/text.cpp --namespace hello_lvgl --guard HELLO_LVGL_TEXT_HPP
+UI_FONTS = $(PYTHON) $(NBT_SDK_ROOT)/tools/make_ui_fonts.py --catalog text --out src/fonts
+
+text:
+	$(UI_TEXT)
+	$(UI_FONTS) --kit-latin --cjk "$(NOTO_CJK)" --prefix hello_lvgl_fonts
 
 # --- Tests ---
 test: host
+	$(UI_TEXT) --check
+	$(UI_FONTS) --check
 	$(APP_ENV)=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) NBT_SDK_DIR=$(NBT_SDK_ROOT) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -120,7 +119,7 @@ test-asan: $(ASAN_APP)
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 		$(APP_ENV)=$(abspath $(ASAN_APP)) $(PYTHON) -m unittest discover -s tests -v -k Launch
 
-# Our objects only: LVGL has no C++.
+# Our objects only: the fonts are C data.
 check-static-init: $(call objs,host,$(APP_SRC))
 	@set -e; \
 	for obj in $^; do \
@@ -133,7 +132,7 @@ check-static-init: $(call objs,host,$(APP_SRC))
 	+@$(NBT_SDK_MAKE) check-static-init
 
 format:
-	clang-format -i src/*.cpp src/*.hpp
+	clang-format -i src/app.* src/main.cpp
 
 # --- The head unit: built with the NBT toolchain ("make toolchain" in the
 # SDK once; its docs/native-apps.md). ---
@@ -147,27 +146,22 @@ FORM ?= module
 # With the runner: the same objects link as a module or as a guest.
 MOD_APP := $(BUILD_DIR)/nbt-$(APP).so
 GUEST_APP := $(BUILD_DIR)/nbt-$(APP).guest
-# The SPDX licence of every linked object: ours, LVGL's (MIT) and its
-# built-in Montserrat fonts' (OFL-1.1).
-APP_LICENSE := MPL-2.0 AND MIT AND OFL-1.1
+# The SPDX licence of our objects: the code's and the fonts' (OFL-1.1). The
+# SDK's (the kit MPL-2.0, LVGL MIT, its fonts OFL-1.1) are its own.
+APP_LICENSE := MPL-2.0 AND OFL-1.1
 MOD_COMPILE = $(NBT_MOD_CXX) $(NBT_MOD_CXXFLAGS) -O2 -std=c++11 -Wall -Wextra -Werror -fno-exceptions \
 	-fno-rtti $(APP_INC)
-MOD_C_COMPILE = $(NBT_MOD_CC) $(NBT_MOD_CFLAGS) -std=gnu99 -O2 -w $(LVGL_DEFS)
+MOD_C_COMPILE = $(NBT_MOD_CC) $(NBT_MOD_CFLAGS) -std=gnu99 -O2 -w $(NBT_SDK_INC) $(NBT_SDK_UI_INC)
 
 $(OBJ_DIR)/mod/%.o: %.cpp $(call stamp,mod) | nbt-sdk-mod
 	@mkdir -p $(dir $@)
 	$(MOD_COMPILE) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/mod/lvgl/%.o: $(LVGL_PATH)/%.c $(call stamp,mod-c) | nbt-sdk-mod
+$(OBJ_DIR)/mod/%.o: %.c $(call stamp,mod-c) | nbt-sdk-mod
 	@mkdir -p $(dir $@)
 	@$(MOD_C_COMPILE) -MMD -MP -c $< -o $@
 
-$(BUILD_DIR)/liblvgl-mod.a: $(call lvgl_objs,mod)
-	@rm -f $@
-	@$(NBT_MOD_AR) rcs $@ $^
-	@echo "liblvgl-mod.a: $(words $^) objects"
-
-MOD_OBJ := $(call objs,mod,$(APP_SRC)) $(BUILD_DIR)/liblvgl-mod.a
+MOD_OBJ := $(call objs,mod,$(APP_SRC)) $(call font_objs,mod)
 
 $(MOD_APP): $(MOD_OBJ) $(NBT_SDK_MOD_DEPS)
 	$(call nbt_module_link,$@,$(MOD_OBJ),$(APP_LICENSE))
@@ -185,22 +179,17 @@ guest: $(GUEST_APP)
 # when it starts.
 NATIVE_APP := $(BUILD_DIR)/nbt-$(APP)-native
 NATIVE_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) $(NBT_QNX_SDK_INC) $(APP_INC) $(APP_CXXFLAGS)
-NATIVE_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -std=gnu99 -O2 -w $(LVGL_DEFS)
+NATIVE_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -std=gnu99 -O2 -w $(NBT_SDK_INC) $(NBT_SDK_UI_INC)
 
 $(OBJ_DIR)/native/%.o: %.cpp $(call stamp,native)
 	@mkdir -p $(dir $@)
 	$(NATIVE_COMPILE) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/native/lvgl/%.o: $(LVGL_PATH)/%.c $(call stamp,native-c)
+$(OBJ_DIR)/native/%.o: %.c $(call stamp,native-c)
 	@mkdir -p $(dir $@)
 	@$(NATIVE_C_COMPILE) -MMD -MP -c $< -o $@
 
-$(BUILD_DIR)/liblvgl-native.a: $(call lvgl_objs,native)
-	@rm -f $@
-	@$(NBT_LLVM_BIN)/llvm-ar rcs $@ $^
-	@echo "liblvgl-native.a: $(words $^) objects"
-
-$(NATIVE_APP)-unstripped: $(call objs,native,$(APP_SRC)) $(BUILD_DIR)/liblvgl-native.a $(NBT_SDK_FRONT_QNX_LIBS)
+$(NATIVE_APP)-unstripped: $(call objs,native,$(APP_SRC)) $(call font_objs,native) $(NBT_SDK_UI_QNX_LIBS)
 	$(call nbt_qnx_link,$@,$(filter %.o %.a,$^),$(NBT_SDK_QNX_LDLIBS))
 
 $(NATIVE_APP): $(NATIVE_APP)-unstripped
@@ -272,16 +261,16 @@ package: $(PACKAGE_INPUT)
 		--output $(PACKAGE) \
 		$(PACKAGE_INPUT)
 
-# legal/NOTICE.txt (the repository's tools/make_notice.py, with LVGL's
-# notices): again when a dependency, the SDK or the toolchain changes;
-# `make test` fails until then.
+# legal/NOTICE.txt (the repository's tools/make_notice.py; the SDK's notices
+# carry LVGL's and the fonts'): again when a dependency, the SDK or the
+# toolchain changes; `make test` fails until then.
 notice:
 	NBT_SDK_DIR=$(NBT_SDK_ROOT) NBT_TOOLCHAIN=$(NBT_TOOLCHAIN) $(PYTHON) $(TOP)/tools/make_notice.py \
-		--lvgl $(LVGL_PATH) --out legal/NOTICE.txt
+		--out legal/NOTICE.txt
 
 notice-check:
 	NBT_SDK_DIR=$(NBT_SDK_ROOT) NBT_TOOLCHAIN=$(NBT_TOOLCHAIN) $(PYTHON) $(TOP)/tools/make_notice.py \
-		--check --lvgl $(LVGL_PATH) --out legal/NOTICE.txt
+		--check --out legal/NOTICE.txt
 
 # The README's animation (the repository's tools/capture.py): the host build
 # under Xvfb, played through the controller's socket and a settings file.

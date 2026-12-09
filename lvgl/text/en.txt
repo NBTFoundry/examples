@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+# Hello LVGL's texts in NBT Manager's seven languages: one `key = text` per
+# line, the same keys in every file. `make text` turns them into src/text.hpp
+# and src/text.cpp (the SDK's tools/ui_text.py) and the Chinese and Japanese
+# characters into src/fonts (tools/make_ui_fonts.py); `make test` fails while
+# either is stale. The kit's own words (OK, Cancel, Loading...) are
+# nbt::ui::kit::word().
+title = Hello LVGL
+counter = Counter
+dial = Dial
+load = Load something
+ask = Ask a question
+reset_question = Reset the counter?
+reset_text = The counter goes back to 0.
+reset_done = Counter reset
+loaded = Loaded
+step = Step {1} of {2}
+dial_hint = Turn to change, BACK to go back
+value = Value {1}

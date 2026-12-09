@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # The native form's lines, read after package.args (`make package FORM=native`):
 # an ordinary program built with the NBT toolchain, started by NBT Manager
-# itself. Touch input uses bridge 1.10. An application that keeps this form
+# itself. Touch input uses bridge 1.10; the phone page any bridge that grants it. An application that keeps this form
 # puts these values in package.args and removes this file.
 --bridge
 1.10

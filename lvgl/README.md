@@ -1,59 +1,63 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 # Hello LVGL
 
-<p align="center"><img src="docs/hello-lvgl.webp" alt="Hello LVGL, animated: a dial changed with the knob, a button pressed, the light theme" width="720"></p>
+<p align="center"><img src="docs/hello-lvgl.webp" alt="Hello LVGL, animated: a counter counted, a dial turned, a wait and a question in NBT Manager's look" width="720"></p>
 
-A dial and a button made of [LVGL](https://lvgl.io) widgets. LVGL draws in
-software into a full-panel buffer; `src/display_gl.cpp` shows that buffer in
-the SDK's OpenGL ES 2 window, uploading only what changed. Build and forms:
-the [repository's README](../README.md).
+Screens in NBT Manager's look with the SDK's UI kit
+([`nbt/ui/`](https://github.com/NBTFoundry/sdk/blob/main/docs/ui.md), on
+[LVGL](https://lvgl.io)): the manager's brand theme (BMW, MINI, Supra), its
+language, its controls, the same page on the phone. Build and forms: the
+[repository's README](../README.md).
 
-The iDrive controller is what LVGL calls an encoder: turning moves the focus
-from widget to widget, a push starts and ends changing the focused one, or
-presses it. `src/main.cpp` feeds every input to that encoder.
+| Screen | Shows |
+| --- | --- |
+| Home | A menu: a counter, the dial, a wait, a question |
+| Dial | A page of the application's own drawing: LVGL widgets in the theme's colours |
+| Load something | A wait with its progress and Cancel, then a notice |
+| Ask a question | A question with Yes and No |
 
-## Touch screen
-
-Drag the dial or tap Reset with one finger. The example registers an LVGL pointer alongside its iDrive encoder. This package requires bridge 1.10.
+`src/app.cpp` fills a page from the application's state each frame and acts
+on what the driver did; the kit draws only what changed and sleeps until
+input comes. `src/main.cpp` is the loop.
 
 ## Controls
 
-| Action | iDrive controller | Xbox | DualShock 4 / DualSense | Desktop |
+The kit's, as every application's:
+
+| Action | iDrive controller | Pad (Xbox / DualShock) | Touch | Desktop |
 | --- | --- | --- | --- | --- |
-| Choose, or change the dial | Turn the knob, or tilt | D-pad, left stick, or LB / RB | D-pad, left stick, or L1 / R1 | Arrows |
-| Change or press | Push | A | Cross | Return |
-| Quit | BACK, long hold | on the iDrive controller | on the iDrive controller | Close the window |
+| Choose | Turn, tilt | D-pad, stick | Drag | Arrows |
+| Open, answer | Push | A / Cross | Tap | Return |
+| Back | BACK | B / Circle | Swipe right | Backspace |
+| Quit | BACK, long hold | | | Escape |
+
+On the dial page, turning changes the value.
+
+## Texts
+
+`text/<code>.txt` in NBT Manager's seven languages. `make text` generates
+`src/text.*` and the Chinese and Japanese characters' fonts in `src/fonts`
+(the SDK's `tools/ui_text.py`, `tools/make_ui_fonts.py --kit-latin`; Noto
+Sans CJK from a distribution's `fonts-noto-cjk`); `make test` fails while
+they are stale. The kit's own words (OK, Cancel, Loading) need no catalog.
+The status line stays ASCII: NBT Manager shows 24 printable ASCII
+characters there.
 
 ## Settings
 
-Changed from the phone app or NBT Manager's settings page; they apply at once.
-
 | Setting | Choices | Default |
 | --- | --- | --- |
-| Theme | dark, light | dark |
 | Debug log | off, on | off |
 
-## LVGL
-
-LVGL 9.6 is the repository's submodule `third_party/lvgl`, unmodified, built
-from its own source list (`lvgl.mk`) without its demos and examples, once per
-kind of build (desktop, with the runner, without). `src/lv_conf.h` holds only
-what differs from LVGL's defaults: a 32-bit buffer, the C library's allocator,
-no assembly, the built-in Montserrat fonts in the sizes the screen uses.
-LVGL's warnings go to the application's log.
-
-A health check builds the screen and draws one frame off screen, so it covers
-LVGL without a window. The package's notices carry LVGL's licence and its
-fonts' (`make notice`).
+The look and the language are NBT Manager's, never the application's.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `src/main.cpp` | The application: the bridge, the window, LVGL, the loop; the controls |
-| `src/ui.*` | The screen and its settings: widgets, the encoder, the theme |
-| `src/display_gl.*` | LVGL's display on the SDK's window |
-| `src/lv_conf.h` | LVGL's configuration |
+| `src/main.cpp` | The bridge, the window, the phone page, the loop |
+| `src/app.*` | The screens: pages from the state, actions, the dial's drawing |
+| `text/`, `src/text.*`, `src/fonts/` | The texts; generated from them (`make text`) |
 | `tests/` | Launch, package and notice tests (`test_hello_lvgl.py`) |
 | `release/` | The package description (`package.args`; `native.args` for the native form) |
 | `docs/` | The animation above (`make anim`) |

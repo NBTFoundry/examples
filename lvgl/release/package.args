@@ -1,25 +1,25 @@
 # SPDX-License-Identifier: MPL-2.0
 # The package description for tools/package.py (NBTFoundry/manager): one argument
 # per line. `make package` and the release workflow both use it; they add the
-# version, sequence, key, output and executable. Bridge 1.10: the payload is a
+# version, sequence, key, output and executable. Bridge 1.11: the payload is a
 # module or a guest built with the NBT toolchain, run by NBT Manager's
-# nbt-runner (runner); the native form's lines are in native.args.
-# It draws on the manager's surface (show) and is used with the iDrive
-# controller; a USB gamepad, the status line and live settings when granted.
+# nbt-runner (runner), which gives it the phone page (companion); the native
+# form's lines are in native.args. It draws on the manager's surface (show)
+# and is used with the iDrive controller; the touch screen, a USB gamepad,
+# the status line, live settings and the phone page when granted.
 --app
 hello-lvgl
 --compat
 nbt_6.5_armv7
 --bridge
-1.10
+1.11
 --bridge-uses
 show,controller,runner
 --bridge-optional
-status,live-settings,gamepad,touch
-# Settings: key|Label|default|choices. At most 12; src/ui.cpp reads them,
-# tests/test_hello_lvgl.py checks they are declared.
---setting
-theme|Theme|dark|dark,light
+status,live-settings,gamepad,touch,companion
+# Settings: key|Label|default|choices. At most 12; src/app.cpp reads them,
+# tests/test_hello_lvgl.py checks they are declared. The look (BMW, MINI,
+# Supra) and the language are NBT Manager's: never a setting of the app's.
 --setting
 debug_log|Debug log|off|off,on
 # What the phone app shows before an install (NBT Manager's PROTOCOL.md,
@@ -29,7 +29,7 @@ Project|NBTFoundry examples
 --property
 Licence|MPL-2.0; LVGL MIT; fonts OFL-1.1
 --text
-A dial and a button made of LVGL widgets: an example of an LVGL application on NBT Manager.
+A menu, a dial, a wait and a question in NBT Manager's look and languages: the SDK's UI kit, on LVGL.
 --text=
 --text
 Do not interact with it while driving.

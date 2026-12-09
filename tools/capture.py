@@ -24,7 +24,7 @@ import sys
 import tempfile
 import time
 
-PUSH, MENU = 1 << 0, 1 << 1
+PUSH, MENU, BACK = 1 << 0, 1 << 1, 1 << 2
 UP, DOWN, LEFT, RIGHT = 1 << 8, 1 << 9, 1 << 10, 1 << 11
 WIDTH, HEIGHT, FPS = 1280, 480, 15
 
@@ -56,20 +56,21 @@ DEMOS = {
             *press(8.6, PUSH),
         ],
     },
-    # The dial changed with the knob, the button pressed, the light theme.
+    # The counter counts, the dial turns, a wait runs, a question resets the
+    # counter: the UI kit's pages in NBT Manager's look.
     "lvgl": {
-        "settings": {"theme": "dark"},
-        "before": [*turns(0.2, 1), *turns(0.6, -1)],  # the focus shown, on the dial
-        "seconds": 11.0,
+        "settings": {"debug_log": "off"},
+        "before": [],
+        "seconds": 14.5,
         "steps": [
-            *press(0.5, PUSH),
-            *turns(1.0, 32, 0.05), *turns(3.0, -14, 0.05),
-            *press(4.2, PUSH),
-            *turns(4.8, 1),
-            *press(5.6, PUSH),
-            (6.2, "settings", {"theme": "light"}),
-            (8.2, "settings", {"theme": "dark"}),
-            *turns(9.8, -1),
+            *press(0.5, PUSH), *press(1.0, PUSH),
+            *turns(1.6, 1), *press(2.2, PUSH),
+            *turns(2.6, 20, 0.05), *turns(3.8, -20, 0.05),
+            *press(5.2, BACK),
+            *turns(5.8, 1), *press(6.3, PUSH),
+            *turns(9.8, 1), *press(10.3, PUSH),
+            *turns(11.0, -1), *press(11.6, PUSH),
+            *turns(13.8, -3),
         ],
     },
 }

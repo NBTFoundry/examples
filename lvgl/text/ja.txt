@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = カウンター
+dial = ダイヤル
+load = 何かを読み込む
+ask = 質問する
+reset_question = カウンターをリセットしますか？
+reset_text = カウンターは 0 に戻ります。
+reset_done = カウンターをリセットしました
+loaded = 読み込みました
+step = ステップ {1} / {2}
+dial_hint = 回して変更、BACKで戻る
+value = 値 {1}

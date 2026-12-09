@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = Contatore
+dial = Manopola
+load = Carica qualcosa
+ask = Fai una domanda
+reset_question = Azzerare il contatore?
+reset_text = Il contatore torna a 0.
+reset_done = Contatore azzerato
+loaded = Caricato
+step = Passo {1} di {2}
+dial_hint = Ruota per cambiare, BACK per tornare
+value = Valore {1}

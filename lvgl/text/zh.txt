@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = 计数器
+dial = 旋钮
+load = 加载内容
+ask = 提一个问题
+reset_question = 将计数器清零？
+reset_text = 计数器将回到 0。
+reset_done = 计数器已清零
+loaded = 已加载
+step = 第 {1} 步，共 {2} 步
+dial_hint = 旋转以更改，按 BACK 返回
+value = 数值 {1}

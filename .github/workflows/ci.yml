@@ -32,7 +32,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: examples
-          submodules: recursive
           persist-credentials: false
       - id: pins
         run: |
@@ -67,7 +66,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: examples
-          submodules: recursive
           persist-credentials: false
       - id: pins
         run: |

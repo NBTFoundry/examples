@@ -23,8 +23,8 @@ and for the head unit, its tests and its package description.
 <tr>
 <td width="50%"><a href="hello/"><img src="hello/docs/hello.webp" alt="Hello, animated: a box moved and resized with the iDrive controller, its colour changed from the settings, the help"></a><br>
 <a href="hello/"><b><code>hello/</code></b></a>: the SDK alone. The window, the iDrive controller, a USB gamepad by pad family and the desktop keyboard, settings that apply while it runs, a status line, the health check.</td>
-<td width="50%"><a href="lvgl/"><img src="lvgl/docs/hello-lvgl.webp" alt="Hello LVGL, animated: a dial changed with the knob, a button pressed, the light theme"></a><br>
-<a href="lvgl/"><b><code>lvgl/</code></b></a>: a screen made of <a href="https://lvgl.io">LVGL</a> widgets, with the iDrive controller as LVGL's encoder: turn to choose, push to change or press.</td>
+<td width="50%"><a href="lvgl/"><img src="lvgl/docs/hello-lvgl.webp" alt="Hello LVGL, animated: a counter counted, a dial turned, a wait and a question in NBT Manager's look"></a><br>
+<a href="lvgl/"><b><code>lvgl/</code></b></a>: screens in NBT Manager's look, theme and seven languages with the SDK's UI kit (on <a href="https://lvgl.io">LVGL</a>): a menu, a page of its own LVGL drawing, a wait, a question, the phone page.</td>
 </tr>
 </table>
 
@@ -53,8 +53,7 @@ Coding agents: [AGENTS.md](AGENTS.md).
 
 Needs the NBT App SDK next to this repository (`../sdk`, or `NBT_SDK_DIR`),
 gcc, Python 3, and the X11, EGL and GLESv2 development files; Xvfb for the
-tests. `git submodule update --init` fetches LVGL for the `lvgl` example. In
-an example's folder:
+tests. In an example's folder:
 
 ```sh
 make -j"$(nproc)" host test test-asan check-static-init   # host binary and tests
@@ -130,7 +129,6 @@ switching to the other.
 | Path | Contents |
 | --- | --- |
 | `hello/`, `lvgl/` | The examples: each with its `Makefile`, `src/`, `tests/`, `release/` (package description) and `legal/NOTICE.txt` |
-| `third_party/lvgl/` | LVGL 9.6, unmodified (submodule) |
 | `tools/make_notice.py`, `tools/capture.py` | Write an example's notices; record its animation |
 | `release/sdk.ref` | The SDK commit to build against |
 | `legal/`, `LICENSES/` | Notices and licence texts |
@@ -140,9 +138,10 @@ switching to the other.
 Copyright (c) 2026 Fabien Poussin. Original code, tests, build scripts and
 documentation are licensed under **MPL-2.0**; see [LICENSE](LICENSE).
 
-LVGL keeps its own licence ([LICENSES/MIT.txt](LICENSES/MIT.txt)); its
-built-in Montserrat fonts are under the SIL Open Font License
-([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt)). Original NBTFoundry logos and
+The `lvgl` example's fonts (`lvgl/src/fonts`, generated from Noto Sans CJK)
+are under the SIL Open Font License ([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt));
+LVGL, which the SDK builds, keeps its own licence
+([LICENSES/MIT.txt](LICENSES/MIT.txt)). Original NBTFoundry logos and
 artwork are MPL-2.0; copyright permission for artwork does not grant trademark
 rights or imply endorsement by BMW AG.
 

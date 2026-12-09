@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = Zähler
+dial = Drehregler
+load = Etwas laden
+ask = Eine Frage stellen
+reset_question = Zähler zurücksetzen?
+reset_text = Der Zähler geht auf 0 zurück.
+reset_done = Zähler zurückgesetzt
+loaded = Geladen
+step = Schritt {1} von {2}
+dial_hint = Drehen zum Ändern, BACK zum Zurückgehen
+value = Wert {1}

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
 """The desktop build as NBT Manager starts it: the health check without a
 window, then user launches under Xvfb driven through the bridge (the iDrive
-controller as LVGL's encoder, a gamepad, the status line, live settings); the
-signed package's declaration in both forms; the notices being current."""
+controller, the touch screen, a gamepad, the status line in NBT Manager's
+language, live settings); the signed package's declaration in both forms; the
+generated texts and fonts and the notices being current."""
 
 import os
 from pathlib import Path
@@ -27,7 +28,7 @@ SDK_DIR = Path(os.environ.get("NBT_SDK_DIR", TOP.parent / "sdk"))
 # The iDrive controller's keys and a pad's buttons (the SDK's
 # nbt/controller_wire.h and nbt/gamepad_wire.h).
 PUSH, BACK = 1 << 0, 1 << 2
-PAD_SOUTH, PAD_RIGHT = 1 << 0, 1 << 14
+PAD_SOUTH = 1 << 0
 XBOX = 1
 
 
@@ -97,9 +98,27 @@ class App:
 
 @unittest.skipUnless(os.access(APP, os.X_OK), f"{APP} not built")
 class CheckLaunchTest(unittest.TestCase):
-    def test_builds_the_screen_and_reports_ready_without_a_window(self):
+    def digests(self, language):
+        """The health check's page digests in NBT Manager's `language`."""
+        with tempfile.TemporaryDirectory() as data:
+            env = {"NBT_LAUNCH": "check", "NBT_DATA_DIR": data, "NBT_LANGUAGE": language}
+            app = App(env)
+            try:
+                app.wait(r"ready, 1280x480")
+            finally:
+                app.stop()
+            return dict(re.findall(r"page (\w+) ([0-9a-f]{8})$", "\n".join(app.seen), re.M))
+
+    def test_each_language_draws_its_own_texts(self):
+        english, japanese = self.digests("en"), self.digests("ja")
+        self.assertEqual(sorted(english), ["dial", "home", "question", "wait"])
+        for page in english:
+            self.assertNotEqual(english[page], japanese[page], page)
+        self.assertEqual(self.digests("en"), english)  # the same pixels every time
+
+    def test_draws_every_screen_and_reports_ready_without_a_window(self):
         """As NBT Manager runs it after an install or an update: no display,
-        LVGL's screen drawn off screen, ready on --ready-fd, heartbeats, then
+        every screen drawn off screen, ready on --ready-fd, heartbeats, then
         SIGTERM ends it with status 0."""
         with tempfile.TemporaryDirectory() as data:
             lease_fd = os.open(Path(data) / "lease", os.O_CREAT | os.O_RDWR, 0o600)
@@ -108,6 +127,8 @@ class CheckLaunchTest(unittest.TestCase):
             app = App(env, ["--ready-fd", str(wfd), "--lease-fd", str(lease_fd)], (wfd, lease_fd))
             os.close(wfd)
             try:
+                for name in ("home", "question", "wait", "dial"):
+                    app.wait(rf"page {name} [0-9a-f]{{8}}$")
                 app.wait(r"ready, 1280x480")
                 for _ in range(2):  # ready, then a heartbeat
                     readable, _, _ = select.select([rfd], [], [], 5.0)
@@ -150,9 +171,10 @@ class UserLaunchTest(unittest.TestCase):
         with open(fd, "w") as f:
             f.write(text)
 
-    def start(self, **settings):
+    def start(self, language="en", **settings):
         self.write_settings(**settings)
         env = {
+            "NBT_LANGUAGE": language, "NBT_THEME": "supra",
             "NBT_LAUNCH": "user", "DISPLAY": self.display, "LIBGL_ALWAYS_SOFTWARE": "1",
             "NBT_NO_AUDIO": "1", "NBT_DATA_DIR": str(self.tmp),
             "NBT_BRIDGE_CAPS": "show,controller,status,live-settings,gamepad,touch",
@@ -164,7 +186,7 @@ class UserLaunchTest(unittest.TestCase):
         }
         app = App(env, pass_fds=(self.touch_app.fileno(), self.controller_app.fileno(), self.pad_app.fileno(), self.status_fd))
         self.addCleanup(lambda: app.proc.poll() is None and app.proc.kill())
-        app.wait(r"ready, 1280x480, caps show,controller,status,live-settings,gamepad")
+        app.wait(r"ready, 1280x480, caps show,controller,status,live-settings,gamepad,touch")
         self.keys(0)  # keys count once all were seen up
         time.sleep(0.2)
         return app
@@ -195,50 +217,71 @@ class UserLaunchTest(unittest.TestCase):
                 self.pad.send(gamepad_state(self.pad_seq, held))
                 time.sleep(0.05)
 
-    def value(self):
-        """The status line once it has settled: "<ms> Value <n>", at 1 Hz."""
+    def status(self):
+        """The status line once it has settled: "<ms> <text>", at 1 Hz."""
         time.sleep(1.2)
-        return int(re.fullmatch(r"\d+ Value (\d+)\n", self.status_path.read_text()).group(1))
+        return re.fullmatch(r"\d+ (.+)\n", self.status_path.read_text(encoding="utf-8")).group(1)
 
-    def test_the_knob_changes_the_dial_and_presses_the_button(self):
+    def tap(self, x, y):
+        """A finger down and up at (x, y): both can come before the next frame."""
+        for seq, phase in enumerate((1, 3)):
+            self.touch.send(struct.pack("<BBBBIHHBBHH", 84, 1, 1, 0, seq, 1280, 480, 0, phase, x, y))
+
+    def test_the_knob_counts_and_a_question_resets(self):
         app = self.start()
-        self.assertEqual(self.value(), 50)
-        self.turn(5)  # the focus moves on, and round to the dial again
-        self.turn(-5)
-        self.assertEqual(self.value(), 50)
-        self.push()  # start changing the dial
-        self.turn(7)
-        self.assertEqual(self.value(), 57)
-        self.turn(-10)
-        self.assertEqual(self.value(), 47)
-        self.push()  # done
-        self.turn(1)  # the Reset button
+        self.assertEqual(self.status(), "Counter 0")
+        self.push()  # the first row, focused: the counter
+        self.push()
+        app.wait(r"\] counter 2$")
+        self.turn(3)  # Ask a question
+        self.push()
+        self.push()  # No, focused first: nothing changes
+        self.assertEqual(self.status(), "Counter 2")
+        self.push()  # asked again
+        self.turn(-1)  # Yes
         self.push()
         app.wait(r"\] reset$")
-        self.assertEqual(self.value(), 50)
+        self.assertEqual(self.status(), "Counter 0")
         self.assertEqual(app.stop(), 0, app.seen[-20:])
         self.assertFalse([line for line in app.seen if "lvgl:" in line], app.seen)
 
-    def test_one_frame_tap_reaches_the_lvgl_button(self):
+    def test_a_wait_ends_by_itself_or_is_cancelled(self):
         app = self.start()
-        # The actual Reset widget is centred at (896,264) in this window.
-        # Both transitions can arrive before LVGL's next refresh.
-        for seq, phase in enumerate((1, 3)):
-            self.touch.send(struct.pack("<BBBBIHHBBHH", 84, 1, 1, 0, seq, 1280, 480,
-                                        0, phase, 896, 264))
-        app.wait(r"\] reset$")
+        self.turn(2)  # Load something
+        self.push()
+        app.wait(r"\] loaded$", timeout=6)
+        self.push()  # again, then Cancel, the dialog's only answer
+        self.push()
+        app.wait(r"\] load cancelled$", timeout=3)
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_the_dial_page_turns_and_back_returns(self):
+        app = self.start(debug_log="on")
+        self.turn(1)  # Dial
+        self.push()
+        self.turn(4)
+        app.wait(r"dial 54$")
+        self.keys(BACK)
+        time.sleep(0.15)
+        self.keys(0)
+        self.push()  # home again: the dial row, focused, opens it once more
+        self.turn(-2)
+        app.wait(r"dial 52$")
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_a_tap_chooses_a_row(self):
+        app = self.start()
+        self.tap(400, 120)  # the first row: the counter
+        app.wait(r"\] counter 1$")
         self.assertEqual(app.stop(), 0)
 
-    def test_a_gamepad_turns_and_pushes_and_the_theme_applies_live(self):
-        app = self.start(theme="dark")
+    def test_a_gamepad_chooses_and_settings_apply_live(self):
+        app = self.start()
         self.pad_press(0)
-        app.wait(r"input: Xbox controller")
-        self.pad_press(PAD_SOUTH)  # start changing the dial
-        for _ in range(3):
-            self.pad_press(PAD_RIGHT)
-        self.assertEqual(self.value(), 53)
-        self.write_settings(theme="light")
-        app.wait(r"settings changed: theme light", timeout=5)
+        self.pad_press(PAD_SOUTH)
+        app.wait(r"\] counter 1$")
+        self.write_settings(debug_log="on")
+        app.wait(r"settings changed: debug log on", timeout=5)
         self.assertEqual(app.stop(), 0, app.seen[-20:])
 
     def test_a_long_back_hold_quits(self):
@@ -291,29 +334,29 @@ class PackageTest(unittest.TestCase):
             raw = package.read_bytes()
             return out, raw[24 : 24 + int.from_bytes(raw[8:12], "big")].decode("ascii")
 
-    def test_with_the_runner_it_declares_bridge_1_7_and_its_settings(self):
+    def test_with_the_runner_it_declares_bridge_1_11_and_its_settings(self):
         out, manifest = self.package("module")
         self.assertIn("app=hello-lvgl\n", out)
-        self.assertIn("bridge=1.10\n", out)
+        self.assertIn("bridge=1.11\n", out)
         self.assertIn("bridge-uses=show,controller,runner\n", out)
-        self.assertIn("bridge-optional=status,live-settings,gamepad,touch\n", out)
+        self.assertIn("bridge-optional=status,live-settings,gamepad,touch,companion\n", out)
         # Every setting declared is one the application reads, with its
-        # choices (src/ui.cpp).
-        ui = (ROOT / "src/ui.cpp").read_text()
+        # choices (src/app.cpp).
+        ui = (ROOT / "src/app.cpp").read_text()
         settings = re.findall(r"^setting=(\w+)\|[^|]+\|(\w+)\|([\w,-]+)$", manifest, re.M)
-        self.assertEqual([s[0] for s in settings], ["theme", "debug_log"])
+        self.assertEqual([s[0] for s in settings], ["debug_log"])
         for key_name, default, choices in settings:
             self.assertIn(default, choices.split(","))
             for word in (key_name, *choices.split(",")):
                 self.assertIn(f'"{word}"', ui)
         self.assertIn("property=Licence|MPL-2.0; LVGL MIT; fonts OFL-1.1\n", manifest)
 
-    def test_without_the_runner_it_declares_bridge_1_5(self):
+    def test_without_the_runner_it_declares_bridge_1_10(self):
         out, manifest = self.package("native")
         self.assertIn("app=hello-lvgl\n", out)
         self.assertIn("bridge=1.10\n", out)
         self.assertIn("bridge-uses=show,controller\n", out)
-        self.assertEqual(len(re.findall(r"^setting=", manifest, re.M)), 2)
+        self.assertEqual(len(re.findall(r"^setting=", manifest, re.M)), 1)
 
 
 class NoticeTest(unittest.TestCase):
@@ -321,7 +364,6 @@ class NoticeTest(unittest.TestCase):
         if not (SDK_DIR / "tools/third_party_notices.py").exists():
             self.skipTest("no SDK checkout for its notices")
         check = subprocess.run([sys.executable, str(TOP / "tools/make_notice.py"), "--check",
-                                "--lvgl", str(TOP / "third_party/lvgl"),
                                 "--out", str(ROOT / "legal/NOTICE.txt")],
                                env=dict(os.environ, NBT_SDK_DIR=str(SDK_DIR)),
                                capture_output=True, text=True)

@@ -3,15 +3,15 @@
 """Writes an example's legal/NOTICE.txt: the notices its package carries.
 
 Ours (MPL-2.0), the third-party notices of the NBT App SDK it links
-(NBT_SDK_DIR, default ../sdk), and picolibc, which the NBT toolchain's
-runtime links statically (NBT_TOOLCHAIN, default the SDK's installed
-release). A port adds upstream's licence and the notices it requires to
-`parts`, read from the submodule's own files, never retyped, as --lvgl does
-for an LVGL application. Run again (`make notice`) when a dependency, the SDK
-or the toolchain changes; with --check (`make test`), fails when the file is
-out of date.
+(NBT_SDK_DIR, default ../sdk: with the UI kit, LVGL's and the fonts'), and
+picolibc, which the NBT toolchain's runtime links statically (NBT_TOOLCHAIN,
+default the SDK's installed release). A port adds upstream's licence and the
+notices it requires to `parts`, read from the submodule's own files, never
+retyped. Run again (`make notice`) when a dependency, the SDK or the
+toolchain changes; with --check (`make test`), fails when the file is out of
+date.
 
-    make_notice.py [--check] [--lvgl third_party/lvgl] --out <example>/legal/NOTICE.txt
+    make_notice.py [--check] --out <example>/legal/NOTICE.txt
 """
 import argparse
 import os
@@ -43,22 +43,9 @@ def toolchain() -> Path:
     return SDK / "toolchain" / f"nbt-toolchain-{version.group(1)}"
 
 
-def lvgl_parts(lvgl: Path):
-    """LVGL and what its built-in Montserrat fonts carry."""
-    fonts = lvgl / "scripts/generators/built_in_font/font_license"
-    return [
-        "LVGL, the widgets and their software renderer (third_party/lvgl)\nhttps://github.com/lvgl/lvgl\n\n"
-        + (lvgl / "LICENCE.txt").read_text(),
-        "Montserrat Medium, LVGL's built-in text fonts\n\n" + (fonts / "Montserrat/OFL.txt").read_text(),
-        "Font Awesome, the symbols in LVGL's built-in fonts\n\n"
-        + (fonts / "FontAwesome5/LICENSE.txt").read_text(),
-    ]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--check", action="store_true", help="fail when the file is out of date")
-    parser.add_argument("--lvgl", type=Path, help="the LVGL submodule of an LVGL application")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     runtime = toolchain() / "share/licenses/picolibc"
@@ -71,7 +58,6 @@ def main():
         "Head-unit risk and disclaimer\n\n" + (ROOT / "DISCLAIMER.md").read_text().split("\n", 2)[2],
         "MPL-2.0: this application and the NBT App SDK (https://github.com/NBTFoundry/sdk)\n\n"
         + (ROOT / "LICENSES/MPL-2.0.txt").read_text(),
-        *(lvgl_parts(args.lvgl) if args.lvgl else []),
         sdk_notices,
         "picolibc, the C library of the NBT toolchain's runtime, linked statically "
         "(https://github.com/picolibc/picolibc)\n\n"

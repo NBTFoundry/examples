@@ -2,12 +2,13 @@
 # For coding agents
 
 Two example applications for NBT Manager on the NBT App SDK, each in its own
-folder with its own Makefile: `hello` (the SDK alone) and `lvgl` (LVGL
-widgets; `git submodule update --init`). Check out, next to this repository:
+folder with its own Makefile: `hello` (the SDK alone) and `lvgl` (screens in
+NBT Manager's look with the SDK's UI kit, `../sdk/docs/ui.md`). Check out,
+next to this repository:
 
 - [NBTFoundry/sdk](https://github.com/NBTFoundry/sdk) as `../sdk`, at the
-  commit in `release/sdk.ref`; `make -C ../sdk toolchain` once for the head
-  unit's builds.
+  commit in `release/sdk.ref`, with its submodules (LVGL among them);
+  `make -C ../sdk toolchain` once for the head unit's builds.
 - [NBTFoundry/manager](https://github.com/NBTFoundry/manager) as
   `../manager`, for packaging and its documentation.
 
@@ -24,6 +25,7 @@ widgets; `git submodule update --init`). Check out, next to this repository:
 | --- | --- |
 | The Makefile and builds | `port-build` |
 | The form on the head unit | `port-module` |
+| Screens: menus, waits, questions, texts, the phone page | `port-ui` |
 | Controls: iDrive controller, gamepads, keyboard | `port-controls` |
 | Tests without a car | `port-tests` |
 | The package (`release/package.args`) | `port-package` |
@@ -38,7 +40,8 @@ widgets; `git submodule update --init`). Check out, next to this repository:
 
 - Before a commit, in each example's folder:
   `make -j"$(nproc)" host test test-asan check-static-init`;
-  `make notice` when a dependency, the SDK or the toolchain changes.
+  `make notice` when a dependency, the SDK or the toolchain changes; in
+  `lvgl`, `make text` after changing `text/` (it needs Noto Sans CJK).
 - C++11 without exceptions or RTTI; nothing runs before `main` (no static
   constructors).
 - Third-party code as git submodules in `third_party/`, unmodified.
