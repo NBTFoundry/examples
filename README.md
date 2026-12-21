@@ -33,7 +33,7 @@ To start an application of your own, use the
 build. To port an existing program (a game, an emulator, a tool), follow the
 SDK's [porting guide](https://github.com/NBTFoundry/sdk/blob/main/docs/porting.md).
 
-**Supported head units:** BMW NBT Evo (iDrive 6). Support for the original NBT
+**Supported head units:** BMW NBT EVO (iDrive 6). Support for the NBT
 may come later.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
