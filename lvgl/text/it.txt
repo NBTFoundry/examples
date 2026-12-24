@@ -9,5 +9,5 @@ reset_text = Il contatore torna a 0.
 reset_done = Contatore azzerato
 loaded = Caricato
 step = Passo {1} di {2}
-dial_hint = Ruota per cambiare, BACK per tornare
+dial_hint = Ruota per cambiare, BACK per tornare indietro
 value = Valore {1}
