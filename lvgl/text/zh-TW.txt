@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MPL-2.0
+# Hello LVGL's texts, zh-TW (en.txt defines the keys).
+title = Hello LVGL
+counter = 計數器
+dial = 旋鈕
+load = 載入內容
+ask = 顯示提問
+reset_question = 重設計數器？
+reset_text = 計數器會歸零。
+reset_done = 計數器已重設
+loaded = 已載入
+step = 步驟 {1}/{2}
+dial_hint = 旋轉以變更，BACK 返回
+value = 數值 {1}

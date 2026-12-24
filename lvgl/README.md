@@ -35,8 +35,8 @@ On the dial page, turning changes the value.
 
 ## Texts
 
-`text/<code>.txt` in NBT Manager's seven languages. `make text` generates
-`src/text.*` and the Chinese and Japanese characters' fonts in `src/fonts`
+`text/<code>.txt` in NBT Manager's languages. `make text` generates
+`src/text.*` and the Chinese, Japanese and Korean characters' fonts in `src/fonts`
 (the SDK's `tools/ui_text.py`, `tools/make_ui_fonts.py --kit-latin`; Noto
 Sans CJK from a distribution's `fonts-noto-cjk`); `make test` fails while
 they are stale. The kit's own words (OK, Cancel, Loading) need no catalog.

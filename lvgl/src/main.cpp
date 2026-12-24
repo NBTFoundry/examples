@@ -14,7 +14,7 @@
 #include "nbt/ui/phone.hpp"
 #include "nbt/ui/window.hpp"
 
-/* src/fonts (make text): the Chinese and Japanese characters of text/, on
+/* src/fonts (make text): the Chinese, Japanese and Korean characters of text/, on
  * the kit's Latin fonts. */
 extern "C" const nbt_ui_font_set hello_lvgl_fonts;
 

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = Счётчик
+dial = Регулятор
+load = Загрузить что-нибудь
+ask = Задать вопрос
+reset_question = Сбросить счётчик?
+reset_text = Счётчик начнёт снова с 0.
+reset_done = Счётчик сброшен
+loaded = Загружено
+step = Шаг {1} из {2}
+dial_hint = Вращение: изменить, BACK: назад
+value = Значение: {1}

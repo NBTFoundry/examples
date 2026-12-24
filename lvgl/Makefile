@@ -49,7 +49,7 @@ $(error $(NBT_SDK_ROOT) has no nbt-stamp.mk: update that SDK checkout)
 endif
 
 # --- Our sources: the screens, the texts (text/, generated) and the fonts
-# of their Chinese and Japanese characters (generated, C). The kit, its
+# of their Chinese, Japanese and Korean characters (generated, C). The kit, its
 # fonts and LVGL come from the SDK (NBT_SDK_UI_*). ---
 APP_SRC := src/app.cpp src/main.cpp src/text.cpp
 FONT_SRC := $(sort $(wildcard src/fonts/*.c))
@@ -96,12 +96,12 @@ $(OBJ_DIR)/asan/%.o: %.cpp $(call stamp,asan)
 $(ASAN_APP): $(call objs,asan,$(APP_SRC)) $(call font_objs,host) $(NBT_SDK_UI_ASAN_LIBS)
 	$(CXX) $(ASAN_FLAGS) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
-# --- Texts: text/*.txt into C++, their Chinese and Japanese characters into
+# --- Texts: text/*.txt into C++, their Chinese, Japanese and Korean characters into
 # fonts on the kit's Latin ones (Noto Sans CJK: a distribution's
 # fonts-noto-cjk). Generated files are committed; the tests check them. ---
 NOTO_CJK ?= /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
 UI_TEXT = $(PYTHON) $(NBT_SDK_ROOT)/tools/ui_text.py --catalog text --header src/text.hpp \
-	--source src/text.cpp --namespace hello_lvgl --guard HELLO_LVGL_TEXT_HPP
+	--source src/text.cpp --namespace hello_lvgl --guard HELLO_LVGL_TEXT_HPP --all
 UI_FONTS = $(PYTHON) $(NBT_SDK_ROOT)/tools/make_ui_fonts.py --catalog text --out src/fonts
 
 text:

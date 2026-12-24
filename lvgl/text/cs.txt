@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = Počítadlo
+dial = Otočný volič
+load = Něco načíst
+ask = Položit otázku
+reset_question = Vynulovat počítadlo?
+reset_text = Počítadlo začne znovu od 0.
+reset_done = Počítadlo vynulováno
+loaded = Načteno
+step = Krok {1} z {2}
+dial_hint = Otočit: změnit, BACK: zpět
+value = Hodnota {1}

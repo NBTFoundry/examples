@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MPL-2.0
+# Hello LVGL's texts, pl (en.txt defines the keys).
+title = Hello LVGL
+counter = Licznik
+dial = Pokrętło
+load = Wczytaj coś
+ask = Zadaj pytanie
+reset_question = Wyzerować licznik?
+reset_text = Licznik wróci do 0.
+reset_done = Licznik wyzerowany
+loaded = Wczytano
+step = Krok {1} z {2}
+dial_hint = Obróć: zmień, BACK: wstecz
+value = Wartość {1}

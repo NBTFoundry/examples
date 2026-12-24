@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Hello LVGL's texts in NBT Manager's seven languages: one `key = text` per
 # line, the same keys in every file. `make text` turns them into src/text.hpp
-# and src/text.cpp (the SDK's tools/ui_text.py) and the Chinese and Japanese
+# and src/text.cpp (the SDK's tools/ui_text.py) and the Chinese, Japanese and Korean
 # characters into src/fonts (tools/make_ui_fonts.py); `make test` fails while
 # either is stale. The kit's own words (OK, Cancel, Loading...) are
 # nbt::ui::kit::word().

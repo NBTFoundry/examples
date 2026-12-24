@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MPL-2.0
+# Hello LVGL's texts, ko (en.txt defines the keys).
+title = Hello LVGL
+counter = 카운터
+dial = 다이얼
+load = 불러오기 예시
+ask = 질문 표시
+reset_question = 카운터를 초기화할까요?
+reset_text = 카운터가 0으로 돌아갑니다.
+reset_done = 카운터를 초기화했습니다
+loaded = 불러왔습니다
+step = {1}/{2}단계
+dial_hint = 돌려서 변경, BACK으로 뒤로
+value = 값 {1}

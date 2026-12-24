@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+title = Hello LVGL
+counter = Contador
+dial = Botão rotativo
+load = Carregar algo
+ask = Fazer uma pergunta
+reset_question = Repor o contador?
+reset_text = O contador volta a 0.
+reset_done = Contador reposto
+loaded = Carregado
+step = Passo {1} de {2}
+dial_hint = Rode para alterar, BACK para voltar
+value = Valor {1}
